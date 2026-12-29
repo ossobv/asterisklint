@@ -72,3 +72,15 @@ exten => _[0-9a-f].,n,NoOp(2)
             [i.canonical_pattern for i in patterns],
             ['_[0-9a-f].', '_[0-9a-f].'])
         self.assertLinted({})  # nothing wrong with this..
+
+    def test_commas_inside_brackets(self):
+        # Issue #45: commas inside a bracket expression are part of the
+        # pattern, not separators between pattern, priority and application.
+        patterns = self.do_patterns('''\
+exten => _XXX[1,2,3,7,8]XXX,1,NoOp(DEBUG)
+ same => n,Hangup()
+''')
+        self.assertEqual(
+            [i.raw for i in patterns],
+            ['_XXX[1,2,3,7,8]XXX', '_XXX[1,2,3,7,8]XXX'])
+        self.assertLinted({'H_PAT_NON_CANONICAL': 1})
