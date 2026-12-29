@@ -465,6 +465,25 @@ class DialplanContext(Context):
 
 
 class DialplanVarset(object):
+    @staticmethod
+    def split_pattern(value):
+        """
+        Split 'PATTERN,PRIO[,APP]' on the first comma that is not inside
+        a bracket expression, so that patterns like _XXX[1,2,3]XXX stay
+        intact. Returns (pattern, rest). If there is no separating comma,
+        ValueError is raised, just like unpacking str.split.
+        """
+        depth = 0
+        for i, char in enumerate(value):
+            if char == '[':
+                depth += 1
+            elif char == ']' and depth:
+                depth -= 1
+            elif char == ',' and not depth:
+                return value[:i], value[i + 1:]
+        # Mimic str.split(',', 1) so a missing comma still raises.
+        raise ValueError('not enough values to unpack (expected 2, got 1)')
+
     @classmethod
     def from_varset(cls, varset):
         """
@@ -473,7 +492,7 @@ class DialplanVarset(object):
         if varset.variable in ('exten', 'same'):
             expect_varset_arrow(varset)
             if varset.variable == 'exten':
-                pattern, rest = varset.value.split(',', 1)
+                pattern, rest = cls.split_pattern(varset.value)
             else:
                 pattern, rest = None, varset.value
 
